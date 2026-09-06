@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,9 +11,15 @@ from live_breakdown_agent.aliyun import DashScopeAsrClient, parse_asr_result
 from live_breakdown_agent.analyzer import chunk_segments, coarsen_event_rows, rebalance_event_rows, renumber_products_by_first_event, split_long_event_rows
 from live_breakdown_agent.models import EventRow, TranscriptSegment, format_hms, validate_event_rows, validate_transcript
 from live_breakdown_agent.state import JobState, JobStore
+from process_video_with_status import build_environment
 
 
 class CoreTests(unittest.TestCase):
+    def test_process_environment_preserves_configured_oss_endpoint(self) -> None:
+        endpoint = "https://oss-cn-shanghai.aliyuncs.com"
+        with patch.dict(os.environ, {"ALIYUN_OSS_ENDPOINT": endpoint}):
+            self.assertEqual(build_environment()["ALIYUN_OSS_ENDPOINT"], endpoint)
+
     def test_second_timestamp(self) -> None:
         self.assertEqual(format_hms(3661.49), "01:01:01")
         self.assertEqual(EventRow(1, 65, "互动", "大家好").timestamp, "00:00:01-00:01:05")
