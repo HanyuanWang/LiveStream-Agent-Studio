@@ -72,7 +72,6 @@ def build_environment() -> dict[str, str]:
     env["PYTHONPATH"] = str(PROJECT_DIR / "src")
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
-    env["ALIYUN_OSS_ENDPOINT"] = "https://oss-cn-beijing.aliyuncs.com"
     return env
 
 
