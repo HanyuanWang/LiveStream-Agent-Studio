@@ -16,4 +16,4 @@ Set-Location -LiteralPath $studioRoot
 $env:WRANGLER_LOG_PATH = '.wrangler/wrangler.log'
 $vinextExe = Join-Path $studioRoot 'node_modules\.bin\vinext.cmd'
 if (-not (Test-Path -LiteralPath $vinextExe)) { throw "Studio web program not found: $vinextExe" }
-& $vinextExe start --host 127.0.0.1 --port 4173
+& $vinextExe start --hostname 127.0.0.1 --port 4173

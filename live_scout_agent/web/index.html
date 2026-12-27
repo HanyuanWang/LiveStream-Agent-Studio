@@ -179,9 +179,9 @@
       <section class="view" id="view-candidates">
         <div class="section-intro horizontal">
           <div><span class="eyebrow dark">STEP 03</span><h2>候选主播池</h2><p>评分只在同一领域内部比较；排除词和粉丝上限会降低或淘汰候选。</p></div>
-          <div class="filters"><select id="candidateTheme"><option value="">全部领域</option></select><select id="candidateStatus"><option value="">全部状态</option><option value="candidate">候选</option><option value="approved">已通过</option><option value="monitoring">监控中</option><option value="rejected">已排除</option></select></div>
+          <div class="filters"><input type="search" id="anchorQuery" placeholder="搜索主播、抖音号、品类" aria-label="搜索主播"><select id="candidateTheme"><option value="">全部领域</option></select><select id="candidateStatus"><option value="">全部状态</option><option value="candidate">候选</option><option value="approved">已通过</option><option value="monitoring">监控中</option><option value="rejected">已排除</option></select></div>
         </div>
-        <div class="panel manual-candidate-panel">
+        <details class="panel manual-candidate-panel"><summary>手动导入主播 · 粘贴抖音主页链接</summary>
           <div class="panel-head">
             <div><span class="eyebrow dark">手动关注</span><h3>通过抖音主页链接导入主播</h3></div>
           </div>
@@ -193,7 +193,7 @@
           <div class="mapping-note"><b>为什么要填写名称</b><span>快抖会用主播名称建立录像文件夹，Agent依靠这个名称把录像准确匹配到对应主播。</span></div>
           <div class="panel-actions"><button class="primary" id="importManualCandidate">导入候选主播</button></div>
           <div class="result-box hidden" id="manualCandidateResult"></div>
-        </div>
+        </details>
         <div class="bulk-bar">
           <span>已选择 <b id="selectedCount">0</b> 位主播</span>
           <div><button class="secondary" data-status="rejected">排除</button><button class="secondary" data-status="approved">通过</button><button class="secondary" id="exportSelected">导出名单</button><button class="secondary" id="generateReports">生成达人拆解</button><button class="primary" id="addSelectedToQuick">自动加入快抖</button></div>
@@ -234,6 +234,10 @@
         </div>
       </section>
     </main>
+    <dialog id="personDrawer" aria-labelledby="personTitle">
+      <form method="dialog"><button class="secondary">关闭</button></form>
+      <h2 id="personTitle"></h2><dl id="personInfo"></dl>
+    </dialog>
   </div>
   <div class="toast" id="toast"></div>
   <script src="/app.js"></script>

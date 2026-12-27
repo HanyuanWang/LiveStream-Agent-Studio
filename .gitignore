@@ -27,3 +27,5 @@ LiveAgentStudio.exe
 Thumbs.db
 .idea/
 .vscode/
+
+.venv/

@@ -31,10 +31,15 @@ const pageMeta = {
 };
 
 function showView(name) {
+  const changed = !document.getElementById(`view-${name}`).classList.contains("active");
   $$(".view").forEach(view => view.classList.toggle("active", view.id === `view-${name}`));
   $$(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === name));
   $("#pageTitle").textContent = pageMeta[name][0];
   $("#pageSubtitle").textContent = pageMeta[name][1];
+  if (changed) {
+    window.scrollTo(0, 0);
+    revealScoutView();
+  }
   if (name === "candidates") loadCandidates();
   if (name === "chanmama") loadChanmamaStatus();
   if (name === "recorder") loadRelayStatus();
@@ -310,20 +315,28 @@ async function loadCandidates() {
   renderCandidates();
 }
 
+function matchingCandidates() {
+  const query = $("#anchorQuery").value.trim().toLowerCase();
+  return state.candidates.filter(c => [c.anchor_name, c.douyin_id, c.category, c.theme_name]
+    .join(" ").toLowerCase().includes(query));
+}
+
 function renderCandidates() {
+  const matches = matchingCandidates();
+  $("#selectAll").checked = !!matches.length && matches.every(c => state.selected.has(c.id));
   const body = $("#candidateRows");
-  if (!state.candidates.length) {
+  if (!matches.length) {
     body.innerHTML = '<tr><td colspan="9" class="table-empty">当前筛选下没有候选主播</td></tr>';
   } else {
-    body.innerHTML = state.candidates.map(candidate => `
+    body.innerHTML = matches.map(candidate => `
       <tr>
         <td><input class="candidate-check" type="checkbox" value="${candidate.id}" ${state.selected.has(candidate.id) ? "checked" : ""}></td>
-        <td><strong>${escapeHtml(candidate.anchor_name)}</strong><small>${escapeHtml(candidate.douyin_id || candidate.account_type || candidate.source)}</small></td>
+        <td><button class="person-link" data-person="${Number(candidate.id)}">${escapeHtml(candidate.anchor_name)}</button><small>${escapeHtml(candidate.douyin_id || candidate.account_type || candidate.source)}</small></td>
         <td><span>${escapeHtml(candidate.theme_name)}</span><small>${escapeHtml(candidate.category || "类目待确认")}</small></td>
         <td>${formatNumber(candidate.followers)}</td>
         <td><strong>${escapeHtml(candidate.estimated_gmv_text || formatNumber(candidate.estimated_gmv))}</strong><small>销量 ${escapeHtml(candidate.sales_volume_text || formatNumber(candidate.sales_volume))}</small></td>
         <td><span>GPM ${formatNumber(candidate.gpm)}</span><small>UV ${candidate.uv_value ?? "—"}</small></td>
-        <td><span class="score">${Number(candidate.score).toFixed(1)}</span></td>
+        <td><span class="score">${candidate.score == null ? "—" : Number(candidate.score).toFixed(1)}</span></td>
         <td><div class="reason">${(candidate.reasons || []).map(escapeHtml).join(" · ")}</div></td>
         <td><span class="status-pill ${candidate.status}">${statusName(candidate.status)}</span></td>
       </tr>
@@ -414,7 +427,27 @@ async function fileToBase64(file) {
   return btoa(binary);
 }
 
+let scoutReveal;
+function revealScoutView() {
+  scoutReveal?.disconnect();
+  $$("main [data-reveal]").forEach(section => section.removeAttribute("data-reveal"));
+  if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  scoutReveal = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.dataset.reveal = "visible";
+      observer.unobserve(entry.target);
+    }
+  }, { rootMargin: "0px 0px -24px 0px" });
+  $$("main > header, .view.active :is(.hero-card, .metric, .section-intro, .panel, .theme-list, .table-wrap)").forEach(section => {
+    section.dataset.reveal = "waiting";
+    scoutReveal.observe(section);
+  });
+}
+
 async function init() {
+  revealScoutView();
+
   $$(".nav-item").forEach(item => item.addEventListener("click", () => showView(item.dataset.view)));
   $$('[data-go]').forEach(button => button.addEventListener("click", () => showView(button.dataset.go)));
   $("#quickNewTheme").addEventListener("click", () => showView("themes"));
@@ -528,9 +561,33 @@ async function init() {
     } catch (error) { toast(error.message, true); }
     finally { button.disabled = false; button.textContent = "导入候选主播"; }
   });
+  $("#anchorQuery").addEventListener("input", () => {
+    state.selected.clear();
+    renderCandidates();
+  });
+  $("#candidateRows").addEventListener("click", event => {
+    const button = event.target.closest("[data-person]");
+    if (!button) return;
+    const p = state.candidates.find(c=>String(c.id)===button.dataset.person);
+    if (!p) return;
+    $("#personTitle").textContent=p.anchor_name;
+    $("#personInfo").replaceChildren();
+    for (const [field,value] of Object.entries({
+      "抖音号":p.douyin_id, "领域":p.theme_name, "品类":p.category, "粉丝":p.followers,
+      "预估 GMV":p.estimated_gmv_text||p.estimated_gmv, "销量":p.sales_volume_text||p.sales_volume,
+      "GPM":p.gpm, "UV 价值":p.uv_value, "推荐分":p.score, "推荐理由":p.reasons?.join(" · "),
+      "来源":p.source, "状态":statusName(p.status)
+    })) {
+      const title=document.createElement("dt"), detail=document.createElement("dd");
+      title.textContent=field;
+      detail.textContent=value==null||value===""?"—":String(value);
+      $("#personInfo").append(title,detail);
+    }
+    $("#personDrawer").showModal();
+  });
   $("#selectAll").addEventListener("change", event => {
     state.selected.clear();
-    if (event.target.checked) state.candidates.forEach(candidate => state.selected.add(candidate.id));
+    if (event.target.checked) matchingCandidates().forEach(candidate => state.selected.add(candidate.id));
     renderCandidates();
   });
   $$('[data-status]').forEach(button => button.addEventListener("click", () => updateSelectedStatus(button.dataset.status)));
